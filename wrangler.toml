@@ -1,0 +1,28 @@
+name = "fundipro"
+main = "worker/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+JWT_SECRET = "fundipro-dev-secret-change-before-production"
+AT_USERNAME = "sandbox"
+AT_API_KEY = "your-africastalking-sandbox-api-key"
+AT_SENDER_ID = "FundiPro"
+MPESA_CONSUMER_KEY = "your-mpesa-consumer-key"
+MPESA_CONSUMER_SECRET = "your-mpesa-consumer-secret"
+MPESA_SHORTCODE = "174379"
+MPESA_PASSKEY = "your-mpesa-passkey"
+MPESA_CALLBACK_URL = "https://fundipro.workers.dev/api/mpesa/callback"
+ENVIRONMENT = "development"
+COMMISSION_RATE = "2.5"
+TRIAL_DAYS = "30"
+MONTHLY_FEE = "500"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fundipro"
+database_id = "ea320fa0-2cbe-4c2a-b2cb-20553c0af90e"
