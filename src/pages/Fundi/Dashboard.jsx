@@ -5,7 +5,14 @@ import {
   Plus, Trash2, Copy, CheckCheck, Store, Wrench, Package, Star,
   ExternalLink, Edit2, X, CreditCard, Banknote, ShoppingBag,
   Clock, CheckCircle2, XCircle, AlertCircle, RefreshCw, ImagePlus, Loader2,
+  Receipt, BarChart2, Settings, Tag, Menu,
 } from 'lucide-react';
+import { LogoFull } from '../../components/Logo';
+import Jobs from './Jobs';
+import Expenses from './Expenses';
+import Reports from './Reports';
+import FundiSettings from './Settings';
+import Services from './Services';
 
 const API = import.meta.env.VITE_API_URL || window.location.origin + '/api';
 // Free Cloudinary unsigned upload — no account needed for basic use
@@ -305,6 +312,7 @@ export default function FundiDashboard() {
   const [data,            setData]           = useState(null);
   const [mode,            setMode]           = useState('workspace');
   const [activeTab,       setActiveTab]      = useState('overview');
+  const [sidebarOpen,     setSidebarOpen]    = useState(false);
   const [costItems,       setCostItems]      = useState([]);
   const [profitMargin,    setProfitMargin]   = useState(30);
   const [clients,         setClients]        = useState([]);
@@ -410,8 +418,11 @@ export default function FundiDashboard() {
     { id:'overview',   icon:LayoutDashboard, label:'Home'       },
     { id:'calculator', icon:Calculator,      label:'Calculator' },
     { id:'jobs',       icon:Briefcase,       label:'Jobs'       },
+    { id:'expenses',   icon:Receipt,         label:'Expenses'   },
+    { id:'services',   icon:Tag,             label:'Services'   },
     { id:'clients',    icon:Users,           label:'Clients'    },
-    { id:'financials', icon:DollarSign,      label:'Finance'    },
+    { id:'financials', icon:BarChart2,       label:'Reports'    },
+    { id:'settings',   icon:Settings,        label:'Settings'   },
   ];
   const storefrontNav = [
     { id:'store-home',     icon:Store,       label:'Store'    },
@@ -649,7 +660,11 @@ export default function FundiDashboard() {
         {costItems.length===0&&!showCostForm&&<div className="bg-white rounded-xl border border-dashed border-gray-300 py-16 text-center"><Calculator size={32} className="text-gray-300 mx-auto mb-3"/><p className="text-sm text-gray-400">Add cost items to calculate your job price</p></div>}
       </div>
     )}
-    {activeTab === 'jobs' && <div className="bg-white rounded-xl border border-dashed border-gray-300 py-16 text-center"><Briefcase size={32} className="text-gray-300 mx-auto mb-3"/><p className="text-sm text-gray-400">Job tracking coming soon</p></div>}
+    {activeTab === 'jobs'       && <Jobs />}
+    {activeTab === 'expenses'   && <Expenses />}
+    {activeTab === 'services'   && <Services />}
+    {activeTab === 'financials' && <Reports />}
+    {activeTab === 'settings'   && <FundiSettings />}
     {activeTab === 'clients' && (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -683,29 +698,7 @@ export default function FundiDashboard() {
         </div>
       </div>
     )}
-    {activeTab === 'financials' && (
-      <div className="space-y-4">
-        <h2 className="text-lg font-bold text-gray-900">Financials</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-            <h3 className="font-semibold text-gray-800">This Month</h3>
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">Income</span><span className="font-bold">KES {(stats.monthly_sales||0).toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">Expenses</span><span className="font-bold text-red-500">KES {(stats.total_expenses||0).toLocaleString()}</span></div>
-              <div className="flex justify-between pt-3 border-t"><span className="font-semibold">Net Profit</span><span className="font-bold text-green-600">KES {(stats.profit||0).toLocaleString()}</span></div>
-            </div>
-          </div>
-          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-            <h3 className="font-semibold text-gray-800">Year to Date</h3>
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">Total Sales</span><span className="font-bold">KES {(stats.total_sales||0).toLocaleString()}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">Profit</span><span className="font-bold text-green-600">KES {(stats.profit||0).toLocaleString()}</span></div>
-              <div className="flex justify-between pt-3 border-t"><span className="font-semibold">Margin</span><span className="font-bold text-[#0d7c6e]">{stats.total_sales?((stats.profit/stats.total_sales)*100).toFixed(1):0}%</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    )}
+    {/* jobs/expenses/reports/settings handled above */}
   </>);
 
   /* ── Render ── */
@@ -713,9 +706,9 @@ export default function FundiDashboard() {
     <div className="min-h-screen bg-gray-50 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-56 bg-[#0e1a18] text-white shrink-0 fixed top-0 left-0 h-full z-40">
-        <div className="px-5 py-5 border-b border-white/10">
-          <p className="text-xl font-bold">Fundi<span className="text-[#c9a84c]">Pro</span></p>
-          <p className="text-xs text-gray-400 mt-0.5 truncate">{business.business_name}</p>
+        <div className="px-4 py-5 border-b border-white/10">
+          <LogoFull light />
+          <p className="text-xs text-gray-400 mt-2 truncate">{business.business_name}</p>
         </div>
         <div className="px-3 py-3 border-b border-white/10">
           <div className="flex rounded-xl overflow-hidden border border-white/10">
@@ -741,15 +734,52 @@ export default function FundiDashboard() {
       <div className="flex-1 md:ml-56 flex flex-col">
         {/* Mobile top bar */}
         <header className={`md:hidden text-white h-14 flex items-center px-4 sticky top-0 z-30 shadow gap-3 ${mode==='storefront'?'bg-[#c9a84c]':'bg-[#0d7c6e]'}`}>
-          <p className="font-bold shrink-0">Fundi<span className={mode==='storefront'?'text-white/70':'text-[#c9a84c]'}>Pro</span></p>
-          <div className="flex-1 flex justify-center">
-            <ModeToggle mode={mode} onChange={m=>{ setMode(m); setActiveTab(m==='workspace'?'overview':'store-home'); }}/>
-          </div>
+          {/* ☰ Hamburger */}
+          <button onClick={()=>setSidebarOpen(true)} className="p-1.5 hover:bg-white/10 rounded-lg shrink-0">
+            <Menu size={22}/>
+          </button>
+          <p className="font-bold flex-1 truncate text-sm">{business.business_name}</p>
+          <ModeToggle mode={mode} onChange={m=>{ setMode(m); setActiveTab(m==='workspace'?'overview':'store-home'); setSidebarOpen(false); }}/>
           <div className="relative shrink-0">
             {pendingOrders > 0 && mode==='storefront' && <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">{pendingOrders}</span>}
             <button onClick={logout} className="p-1.5 hover:bg-white/10 rounded-lg"><LogOut size={16}/></button>
           </div>
         </header>
+
+        {/* Mobile slide-out sidebar drawer */}
+        {sidebarOpen && (
+          <>
+            <div className="md:hidden fixed inset-0 bg-black/50 z-40" onClick={()=>setSidebarOpen(false)}/>
+            <div className="md:hidden fixed left-0 top-0 h-full w-64 bg-[#0e1a18] text-white z-50 flex flex-col shadow-2xl">
+              <div className="px-4 py-4 border-b border-white/10 flex items-center justify-between">
+                <LogoFull light/>
+                <button onClick={()=>setSidebarOpen(false)} className="p-1.5 hover:bg-white/10 rounded-lg"><X size={18}/></button>
+              </div>
+              <div className="px-3 py-3 border-b border-white/10">
+                <div className="flex rounded-xl overflow-hidden border border-white/10">
+                  <button onClick={()=>{ setMode('workspace'); setActiveTab('overview'); setSidebarOpen(false); }}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition ${mode==='workspace'?'bg-[#0d7c6e] text-white':'text-gray-400 hover:text-white'}`}>
+                    <Wrench size={12}/> Work
+                  </button>
+                  <button onClick={()=>{ setMode('storefront'); setActiveTab('store-home'); setSidebarOpen(false); }}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition ${mode==='storefront'?'bg-[#c9a84c] text-white':'text-gray-400 hover:text-white'}`}>
+                    <Store size={12}/> Store
+                    {pendingOrders > 0 && <span className="ml-1 bg-red-500 text-white text-[9px] font-bold px-1 rounded-full">{pendingOrders}</span>}
+                  </button>
+                </div>
+              </div>
+              <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+                {currentNav.map(n=>(
+                  <SideBtn key={n.id} icon={n.icon} label={n.label} active={activeTab===n.id}
+                    onClick={()=>{ setActiveTab(n.id); setSidebarOpen(false); }} badge={n.badge||0}/>
+                ))}
+              </nav>
+              <div className="p-3 border-t border-white/10">
+                <SideBtn icon={LogOut} label="Logout" active={false} onClick={logout} badge={0}/>
+              </div>
+            </div>
+          </>
+        )}
 
         <main className="flex-1 px-4 md:px-8 py-6 pb-24 md:pb-8 overflow-y-auto">
           <div className="mb-5">
@@ -759,9 +789,12 @@ export default function FundiDashboard() {
           {mode === 'workspace' ? <WorkspaceView/> : <StorefrontView/>}
         </main>
 
-        {/* Mobile bottom nav */}
+        {/* Mobile bottom nav — show 5 key workspace tabs */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around items-center px-2 py-1 z-30">
-          {currentNav.map(n=><NavBtn key={n.id} icon={n.icon} label={n.label} active={activeTab===n.id} onClick={()=>setActiveTab(n.id)} badge={n.badge||0}/>)}
+          {mode === 'workspace'
+            ? workspaceNav.slice(0,5).map(n=><NavBtn key={n.id} icon={n.icon} label={n.label} active={activeTab===n.id} onClick={()=>setActiveTab(n.id)} badge={n.badge||0}/>)
+            : storefrontNav.map(n=><NavBtn key={n.id} icon={n.icon} label={n.label} active={activeTab===n.id} onClick={()=>setActiveTab(n.id)} badge={n.badge||0}/>)
+          }
         </nav>
       </div>
     </div>

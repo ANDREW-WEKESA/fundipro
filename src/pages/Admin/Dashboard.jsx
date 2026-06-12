@@ -4,8 +4,9 @@ import {
   LogOut, Users, TrendingUp, DollarSign, Clock, UserPlus,
   XCircle, Award, CheckCircle, X, ShieldCheck, ShieldOff,
   RefreshCw, Key, CreditCard, Store, Package, ShoppingBag,
-  ChevronRight, AlertTriangle, CheckCircle2,
+  ChevronRight, AlertTriangle, CheckCircle2, Menu,
 } from 'lucide-react';
+import { LogoFull } from '../../components/Logo';
 
 const API = import.meta.env.VITE_API_URL || window.location.origin + '/api';
 
@@ -207,6 +208,7 @@ export default function AdminDashboard() {
   const [loading,     setLoading]    = useState(true);
   const [selected,    setSelected]   = useState(null);
   const [search,      setSearch]     = useState('');
+  const [menuOpen,    setMenuOpen]   = useState(false);
   const nav = useNavigate();
 
   const token = localStorage.getItem('token');
@@ -253,14 +255,44 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-gray-50">
       {/* Navbar */}
       <nav className="bg-[#0d7c6e] text-white h-16 flex items-center px-4 md:px-8 sticky top-0 z-30 shadow">
-        <span className="text-xl font-bold">FundiPro</span>
-        <span className="ml-2 text-teal-200 text-sm hidden sm:inline">/ Admin</span>
+        {/* Hamburger — mobile only */}
+        <button onClick={()=>setMenuOpen(true)} className="md:hidden p-1.5 hover:bg-white/10 rounded-lg mr-3">
+          <Menu size={22}/>
+        </button>
+        <LogoFull light/>
         <div className="ml-auto flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold">AW</div>
           <span className="text-sm hidden md:inline">Andrew W.</span>
           <button onClick={logout} className="p-2 rounded-lg hover:bg-white/10 transition"><LogOut size={16}/></button>
         </div>
       </nav>
+
+      {/* Mobile slide-out menu */}
+      {menuOpen && (
+        <>
+          <div className="md:hidden fixed inset-0 bg-black/50 z-40" onClick={()=>setMenuOpen(false)}/>
+          <div className="md:hidden fixed left-0 top-0 h-full w-64 bg-[#0e1a18] text-white z-50 flex flex-col shadow-2xl">
+            <div className="px-4 py-4 border-b border-white/10 flex items-center justify-between">
+              <LogoFull light/>
+              <button onClick={()=>setMenuOpen(false)} className="p-1.5 hover:bg-white/10 rounded-lg"><X size={18}/></button>
+            </div>
+            <nav className="flex-1 p-3 space-y-1">
+              {tabs.map(t=>(
+                <button key={t.id} onClick={()=>{ setActiveTab(t.id); setMenuOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition
+                    ${activeTab===t.id ? 'bg-[#0d7c6e] text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'}`}>
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+            <div className="p-3 border-t border-white/10">
+              <button onClick={logout} className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition">
+                <LogOut size={18}/> Logout
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
         {/* Header */}
@@ -270,14 +302,14 @@ export default function AdminDashboard() {
         </div>
 
         {/* KPIs row 1 */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 mb-2 md:mb-3">
           <KpiCard label="Total Fundis"         value={stats?.total_fundis??0}                                              icon={Users}       color="teal"  />
-          <KpiCard label="Active Subscriptions" value={stats?.active_subscriptions??0}                                     icon={CheckCircle} color="green" />
+          <KpiCard label="Active Subs"          value={stats?.active_subscriptions??0}                                     icon={CheckCircle} color="green" />
           <KpiCard label="Monthly Revenue"      value={`KES ${((stats?.active_subscriptions??0)*500).toLocaleString()}`}   icon={TrendingUp}  color="teal"  />
           <KpiCard label="Commission Owed"      value={`KES ${Number(stats?.pending_commissions??0).toLocaleString()}`}    icon={DollarSign}  color="gold"  />
         </div>
         {/* KPIs row 2 */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 mb-6 md:mb-8">
           <KpiCard label="Trial Users"    value={stats?.active_trials??0} icon={Clock}    color="gold"  />
           <KpiCard label="Expired"        value="2"                       icon={XCircle}  color="red"   />
           <KpiCard label="New This Month" value="3"                       icon={UserPlus} color="teal"  />
@@ -365,10 +397,30 @@ export default function AdminDashboard() {
         {/* ── Commissions ── */}
         {activeTab === 'commissions' && (
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100">
+            <div className="px-4 md:px-6 py-4 border-b border-gray-100">
               <h2 className="font-semibold text-gray-800">Commission Tracker</h2>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile: cards */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {fundis.map(f=>(
+                <div key={f.id} className="px-4 py-4 space-y-2">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-semibold text-gray-900 text-sm">{f.name||'N/A'}</p>
+                      <p className="text-xs text-gray-400 capitalize">{f.category}</p>
+                    </div>
+                    <span className="text-xs font-semibold px-2.5 py-1 bg-amber-100 text-amber-700 rounded-full">PENDING</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Sales: <b className="text-gray-800">KES {Number(f.total_sales||0).toLocaleString()}</b></span>
+                    <span className="text-amber-700 font-bold">KES {(Number(f.total_sales||0)*0.025).toLocaleString()}</span>
+                  </div>
+                  <button className="w-full py-2 text-xs font-semibold bg-[#0d7c6e] text-white rounded-lg hover:bg-[#0a6b5e] transition">Mark Paid</button>
+                </div>
+              ))}
+            </div>
+            {/* Desktop: table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50 text-xs uppercase text-gray-400 tracking-wide">
@@ -392,9 +444,7 @@ export default function AdminDashboard() {
                         <span className="text-xs font-semibold px-2.5 py-1 bg-amber-100 text-amber-700 rounded-full">PENDING</span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <button className="text-xs font-semibold px-3 py-1.5 bg-[#0d7c6e] text-white rounded-lg hover:bg-[#0a6b5e] transition">
-                          Mark Paid
-                        </button>
+                        <button className="text-xs font-semibold px-3 py-1.5 bg-[#0d7c6e] text-white rounded-lg hover:bg-[#0a6b5e] transition">Mark Paid</button>
                       </td>
                     </tr>
                   ))}

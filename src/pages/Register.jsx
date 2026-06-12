@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { LogoFull } from '../components/Logo';
 
 const API = import.meta.env.VITE_API_URL || window.location.origin + '/api';
 
@@ -62,9 +63,9 @@ export default function Register() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       {/* Teal header */}
-      <div className="bg-[#0d7c6e] text-white text-center py-10">
-        <h1 className="text-4xl font-bold">FundiPro</h1>
-        <p className="text-teal-100 text-sm mt-2">Create your workshop account</p>
+      <div className="bg-[#0d7c6e] text-white py-8 flex flex-col items-center gap-2">
+        <LogoFull light />
+        <p className="text-teal-100 text-sm mt-1">Create your workshop account</p>
       </div>
 
       {/* Step indicator */}
@@ -171,8 +172,9 @@ export default function Register() {
         </div>
       </div>
 
-      <footer className="bg-gray-50 text-center py-4 border-t">
-        <p className="text-xs text-gray-400">© 2026 FundiPro. All rights reserved.</p>
+      <footer className="bg-gray-50 text-center py-5 border-t space-y-1">
+        <p className="text-xs text-gray-500">© 2026 FundiPro. All rights reserved.</p>
+        <p className="text-xs text-gray-400">Built by Andrew Wekesa · <a href="mailto:andrewwekesa675@gmail.com" className="text-[#0d7c6e] hover:underline">andrewwekesa675@gmail.com</a></p>
       </footer>
     </div>
   );
