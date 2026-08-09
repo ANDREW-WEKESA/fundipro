@@ -1,10 +1,354 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FundiPro</title>
-    <script>window.location.replace('/');</script>
-  </head>
-  <body></body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FundiPro</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7edf5;
+      --muted: #8b9cb3;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.75rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin-bottom: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #111827;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary { background: #334155; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .hidden { display: none; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #243044;
+    }
+    .profit { font-size: 1.5rem; font-weight: 700; color: var(--green); }
+    .loss { color: var(--red); }
+    pre {
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+    .job-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .job-item:hover, .job-item.active { border-color: var(--accent); }
+    .err { color: var(--red); font-size: 0.9rem; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>FundiPro</h1>
+    <p class="sub">Fundi workspace — jobs, costs & profit</p>
+
+    <div id="loginSection" class="card">
+      <h2 style="margin-top:0">Login</h2>
+      <div class="grid">
+        <div>
+          <label for="email">Email</label>
+          <input id="email" type="email" value="john@fundipro.test" />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input id="password" type="password" value="secret123" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="loginBtn" type="button" style="width:auto;padding:10px 20px">Login</button>
+        <button id="registerBtn" type="button" class="secondary" style="width:auto;padding:10px 20px">Register test user</button>
+      </div>
+      <p id="loginError" class="err hidden"></p>
+    </div>
+
+    <div id="appSection" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <span class="pill" id="userPill">Logged in</span>
+          </div>
+          <button id="logoutBtn" type="button" class="secondary" style="width:auto;padding:8px 16px">Logout</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">New job</h2>
+        <div class="grid">
+          <div>
+            <label for="businessId">Business ID</label>
+            <input id="businessId" type="number" value="1" />
+          </div>
+          <div>
+            <label for="jobTitle">Title</label>
+            <input id="jobTitle" value="Kitchen sink repair" />
+          </div>
+          <div>
+            <label for="quoteAmount">Quote amount (KES)</label>
+            <input id="quoteAmount" type="number" value="15000" />
+          </div>
+          <div>
+            <label for="jobStatus">Status</label>
+            <select id="jobStatus">
+              <option>pending</option>
+              <option selected>in_progress</option>
+              <option>completed</option>
+              <option>cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <label for="jobDesc">Description</label>
+          <textarea id="jobDesc" rows="2">Fix leaking pipe</textarea>
+        </div>
+        <button id="createJobBtn" type="button" style="margin-top:12px;width:auto;padding:10px 20px">Create job</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">Your jobs</h2>
+        <div id="jobsList"></div>
+      </div>
+
+      <div id="jobDetail" class="card hidden">
+        <h2 style="margin-top:0" id="selectedJobTitle">Job</h2>
+        <div class="grid" style="margin-bottom:12px">
+          <div>
+            <label for="costType">Cost type</label>
+            <select id="costType">
+              <option>material</option>
+              <option>labor</option>
+              <option>transport</option>
+              <option>other</option>
+            </select>
+          </div>
+          <div>
+            <label for="costAmount">Amount (KES)</label>
+            <input id="costAmount" type="number" value="2500" />
+          </div>
+          <div>
+            <label for="costDesc">Description</label>
+            <input id="costDesc" value="PVC pipes" />
+          </div>
+        </div>
+        <button id="addCostBtn" type="button" style="width:auto;padding:10px 20px">Add cost</button>
+        <div id="profitBox" style="margin-top:16px"></div>
+        <pre id="profitJson"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = window.location.origin;
+    let token = localStorage.getItem("fundipro_token");
+    let selectedJobId = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function authHeaders() {
+      return {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      };
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(API + path, options);
+      const data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+
+    function showError(el, msg) {
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function hideError(el) {
+      el.classList.add("hidden");
+      el.textContent = "";
+    }
+
+    function showApp(user) {
+      $("loginSection").classList.add("hidden");
+      $("appSection").classList.remove("hidden");
+      $("userPill").textContent = user.full_name + " (" + user.role + ")";
+      loadJobs();
+    }
+
+    function showLogin() {
+      token = null;
+      localStorage.removeItem("fundipro_token");
+      $("appSection").classList.add("hidden");
+      $("loginSection").classList.remove("hidden");
+    }
+
+    async function login() {
+      hideError($("loginError"));
+      try {
+        const data = await api("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: $("email").value,
+            password: $("password").value,
+          }),
+        });
+        token = data.token;
+        localStorage.setItem("fundipro_token", token);
+        showApp(data.user);
+      } catch (err) {
+        showError($("loginError"), err.message);
+      }
+    }
+
+    async function register() {
+      hideError($("loginError"));
+      try {
+        const data = await api("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: "John Fundi",
+            email: $("email").value,
+            phone: "0712345678",
+            password: $("password").value,
+          }),
+        });
+        token = data.token;
+        localStorage.setItem("fundipro_token", token);
+        showApp(data.user);
+      } catch (err) {
+        showError($("loginError"), err.message);
+      }
+    }
+
+    async function loadJobs() {
+      const data = await api("/api/jobs", { headers: authHeaders() });
+      const list = $("jobsList");
+      list.innerHTML = "";
+
+      if (!data.jobs.length) {
+        list.innerHTML = "<p style='color:var(--muted)'>No jobs yet. Create one above.</p>";
+        return;
+      }
+
+      data.jobs.forEach(function (job) {
+        const div = document.createElement("div");
+        div.className = "job-item" + (job.id === selectedJobId ? " active" : "");
+        div.innerHTML =
+          "<strong>" + job.title + "</strong><br>" +
+          "<span style='color:var(--muted);font-size:0.85rem'>" +
+          job.status + " · KES " + Number(job.quote_amount).toLocaleString() +
+          "</span>";
+        div.onclick = function () { selectJob(job); };
+        list.appendChild(div);
+      });
+    }
+
+    async function selectJob(job) {
+      selectedJobId = job.id;
+      $("jobDetail").classList.remove("hidden");
+      $("selectedJobTitle").textContent = job.title;
+      await loadJobs();
+      await refreshProfit();
+    }
+
+    async function refreshProfit() {
+      if (!selectedJobId) return;
+      const data = await api("/api/jobs/" + selectedJobId + "/profit", { headers: authHeaders() });
+      const s = data.summary;
+      const profitClass = s.is_profitable ? "profit" : "profit loss";
+      $("profitBox").innerHTML =
+        "<div class='" + profitClass + "'>Profit: KES " + s.profit.toLocaleString() + "</div>" +
+        "<p style='color:var(--muted);margin:8px 0 0'>Revenue KES " + s.revenue.toLocaleString() +
+        " · Costs KES " + s.total_costs.toLocaleString() +
+        " · Margin " + s.margin_percent + "%</p>";
+      $("profitJson").textContent = JSON.stringify(s, null, 2);
+    }
+
+    $("loginBtn").onclick = login;
+    $("registerBtn").onclick = register;
+    $("logoutBtn").onclick = showLogin;
+
+    $("createJobBtn").onclick = async function () {
+      await api("/api/jobs", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          business_id: Number($("businessId").value),
+          title: $("jobTitle").value,
+          description: $("jobDesc").value,
+          quote_amount: Number($("quoteAmount").value),
+          status: $("jobStatus").value,
+        }),
+      });
+      await loadJobs();
+    };
+
+    $("addCostBtn").onclick = async function () {
+      if (!selectedJobId) return;
+      await api("/api/jobs/" + selectedJobId + "/costs", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          cost_type: $("costType").value,
+          description: $("costDesc").value,
+          amount: Number($("costAmount").value),
+        }),
+      });
+      await refreshProfit();
+    };
+
+    if (token) {
+      api("/api/auth/me", { headers: authHeaders() })
+        .then(function (data) { showApp(data.user); })
+        .catch(showLogin);
+    }
+  </script>
+</body>
 </html>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { LogoFull } from '../components/Logo';
 
 const API = import.meta.env.VITE_API_URL || window.location.origin + '/api';
 
@@ -14,112 +15,62 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault(); setError(''); setLoading(true);
     try {
-      const res  = await fetch(`${API}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: identifier, password }),
-      });
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch { setError('Server error — please try again'); setLoading(false); return; }
+      const res  = await fetch(`${API}/auth/login`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ email: identifier, password }) });
+      const data = await res.json();
       if (data.success) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         nav(data.user.role === 'admin' ? '/admin' : '/dashboard');
-      } else {
-        setError(data.error || 'Invalid credentials');
-      }
-    } catch {
-      setError('Cannot reach server — check your internet');
-    } finally { setLoading(false); }
+      } else { setError(data.error || 'Login failed'); }
+    } catch { setError('Network error — please try again'); }
+    finally { setLoading(false); }
   }
 
   return (
-    <div style={{ minHeight:'100vh', background:'#f5f7fa', display:'flex', flexDirection:'column', fontFamily:"'Inter','Helvetica Neue',Arial,sans-serif" }}>
-
-      {/* Teal header */}
-      <div style={{ background:'#0d7c6e', color:'white', textAlign:'center', padding:'48px 16px 40px' }}>
-        <h1 style={{ fontSize:'36px', fontWeight:'800', letterSpacing:'-0.5px', margin:0 }}>
-          Fundi<span style={{ color:'#c9a84c' }}>Pro</span>
-        </h1>
-        <p style={{ marginTop:'8px', fontSize:'14px', color:'rgba(255,255,255,0.75)', fontWeight:'400' }}>
-          Your Business. Your Storefront. Your Growth.
-        </p>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Header */}
+      <div className="bg-[#0d7c6e] text-white py-10 flex flex-col items-center gap-3">
+        <LogoFull light />
+        <p className="text-teal-100 text-sm">Your Business. Your Storefront. Your Growth.</p>
       </div>
 
       {/* Card */}
-      <div style={{ flex:1, display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'40px 16px' }}>
-        <div style={{ width:'100%', maxWidth:'420px', background:'white', borderRadius:'16px', boxShadow:'0 2px 16px rgba(0,0,0,0.08)', padding:'36px 32px' }}>
+      <div className="flex-1 flex items-start justify-center px-4 py-10">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-1">Welcome Back</h2>
+          <p className="text-sm text-gray-400 mb-6">Sign in to your FundiPro account</p>
 
-          <h2 style={{ fontSize:'22px', fontWeight:'700', color:'#0e0e0e', margin:'0 0 4px' }}>Welcome Back</h2>
-          <p style={{ fontSize:'14px', color:'#9ca3af', margin:'0 0 28px' }}>Sign in to your FundiPro account</p>
+          {error && <div className="mb-5 px-4 py-3 bg-red-50 border-l-4 border-red-400 rounded-lg text-sm text-red-600 font-medium">{error}</div>}
 
-          {error && (
-            <div style={{ background:'#fef2f2', border:'1px solid #fca5a5', borderLeft:'4px solid #ef4444', borderRadius:'8px', padding:'12px 16px', marginBottom:'20px', fontSize:'14px', color:'#dc2626', fontWeight:'500' }}>
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:'16px' }}>
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label style={{ display:'block', fontSize:'12px', fontWeight:'600', color:'#374151', marginBottom:'6px' }}>
-                Email or Phone
-              </label>
-              <input
-                type="text"
-                value={identifier}
-                onChange={e => setIdentifier(e.target.value)}
-                placeholder="email@example.com or +254…"
-                required
-                style={{ width:'100%', padding:'12px 14px', border:'1.5px solid #d1d5db', borderRadius:'10px', fontSize:'14px', outline:'none', boxSizing:'border-box', fontFamily:'inherit', transition:'border-color 0.2s' }}
-                onFocus={e => e.target.style.borderColor='#0d7c6e'}
-                onBlur={e  => e.target.style.borderColor='#d1d5db'}
-              />
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email or Phone</label>
+              <input type="text" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="email@example.com or +254…"
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-[#0d7c6e]" required/>
             </div>
-
             <div>
-              <label style={{ display:'block', fontSize:'12px', fontWeight:'600', color:'#374151', marginBottom:'6px' }}>
-                Password
-              </label>
-              <div style={{ position:'relative' }}>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  style={{ width:'100%', padding:'12px 44px 12px 14px', border:'1.5px solid #d1d5db', borderRadius:'10px', fontSize:'14px', outline:'none', boxSizing:'border-box', fontFamily:'inherit', transition:'border-color 0.2s' }}
-                  onFocus={e => e.target.style.borderColor='#0d7c6e'}
-                  onBlur={e  => e.target.style.borderColor='#d1d5db'}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(s => !s)}
-                  style={{ position:'absolute', right:'12px', top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', fontSize:'18px', color:'#9ca3af', lineHeight:1, padding:0 }}
-                >
-                  {showPassword ? '👁️' : '👁️‍🗨️'}
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Password</label>
+              <div className="relative">
+                <input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:border-[#0d7c6e]" required/>
+                <button type="button" onClick={()=>setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-lg">
+                  {showPassword?'👁️':'👁️‍🗨️'}
                 </button>
               </div>
             </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{ width:'100%', padding:'13px', background: loading ? '#6b8f8a' : '#0d7c6e', color:'white', border:'none', borderRadius:'10px', fontSize:'15px', fontWeight:'700', cursor: loading ? 'not-allowed' : 'pointer', fontFamily:'inherit', transition:'background 0.2s', marginTop:'4px' }}
-            >
+            <button type="submit" disabled={loading}
+              className="w-full py-3.5 bg-[#0d7c6e] text-white font-bold rounded-xl hover:bg-[#0a6b5e] transition disabled:opacity-50 text-sm">
               {loading ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
 
-          <div style={{ marginTop:'28px', paddingTop:'24px', borderTop:'1px solid #f3f4f6', textAlign:'center' }}>
-            <p style={{ fontSize:'13px', color:'#9ca3af', marginBottom:'14px' }}>Don't have an account?</p>
-            <div style={{ display:'flex', gap:'10px' }}>
-              <Link to="/register"
-                style={{ flex:1, padding:'11px', border:'2px solid #0d7c6e', color:'#0d7c6e', borderRadius:'10px', fontSize:'13px', fontWeight:'600', textDecoration:'none', textAlign:'center', display:'block' }}>
+          <div className="mt-6 space-y-3 text-center border-t pt-5">
+            <p className="text-sm text-gray-400">Don't have an account?</p>
+            <div className="flex gap-2">
+              <Link to="/register" className="flex-1 py-2.5 border-2 border-[#0d7c6e] text-[#0d7c6e] text-sm font-semibold rounded-xl hover:bg-teal-50 transition text-center">
                 Register Myself
               </Link>
-              <Link to="/request-account"
-                style={{ flex:1, padding:'11px', border:'2px solid #c9a84c', color:'#c9a84c', borderRadius:'10px', fontSize:'13px', fontWeight:'600', textDecoration:'none', textAlign:'center', display:'block' }}>
+              <Link to="/request-account" className="flex-1 py-2.5 border-2 border-[#c9a84c] text-[#c9a84c] text-sm font-semibold rounded-xl hover:bg-amber-50 transition text-center">
                 Request Account
               </Link>
             </div>
@@ -127,14 +78,9 @@ export default function Login() {
         </div>
       </div>
 
-      <footer style={{ borderTop:'1px solid #e5e7eb', padding:'20px 16px', textAlign:'center' }}>
-        <p style={{ fontSize:'12px', color:'#9ca3af', margin:'0 0 4px' }}>© 2026 FundiPro. All rights reserved.</p>
-        <p style={{ fontSize:'12px', color:'#9ca3af', margin:0 }}>
-          Built by Andrew Wekesa ·{' '}
-          <a href="mailto:andrewwekesa675@gmail.com" style={{ color:'#0d7c6e', textDecoration:'none' }}>
-            andrewwekesa675@gmail.com
-          </a>
-        </p>
+      <footer className="border-t border-gray-200 py-5 text-center space-y-1">
+        <p className="text-xs text-gray-500">© 2026 FundiPro. All rights reserved.</p>
+        <p className="text-xs text-gray-400">Built by Andrew Wekesa · <a href="mailto:andrewwekesa675@gmail.com" className="text-[#0d7c6e] hover:underline">andrewwekesa675@gmail.com</a></p>
       </footer>
     </div>
   );

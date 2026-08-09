@@ -1,34 +1,36 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 @theme {
+  /* Brand colours */
   --color-teal-50:  #f0fdf9;
   --color-teal-100: #e6f4f2;
   --color-teal-200: #b3ddd8;
   --color-teal-600: #0d7c6e;
   --color-teal-700: #0a6b5e;
   --color-teal-800: #084d47;
+
   --color-gold:  #c9a84c;
   --color-dark:  #0e0e0e;
   --color-muted: #7a7060;
   --color-rust:  #b5451b;
-  --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Helvetica', system-ui, sans-serif;
+
+  /* Border radius */
+  --radius-card:   12px;
+  --radius-button: 8px;
+  --radius-xl:     12px;
 }
 
-*, *::before, *::after {
+* {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-}
-
-html {
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: var(--font-sans);
 }
 
 body {
   background: #ffffff;
   color: #0e0e0e;
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
 }
