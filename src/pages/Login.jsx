@@ -15,15 +15,24 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault(); setError(''); setLoading(true);
     try {
-      const res  = await fetch(`${API}/auth/login`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ email: identifier, password }) });
-      const data = await res.json();
+      const res  = await fetch(`${API}/auth/login`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ email: identifier, password })
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { setError('Server error — please try again'); setLoading(false); return; }
       if (data.success) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         nav(data.user.role === 'admin' ? '/admin' : '/dashboard');
-      } else { setError(data.error || 'Login failed'); }
-    } catch { setError('Network error — please try again'); }
-    finally { setLoading(false); }
+      } else {
+        setError(data.error || 'Invalid email/phone or password');
+      }
+    } catch (err) {
+      setError('Cannot reach server — check your internet connection');
+    } finally { setLoading(false); }
   }
 
   return (

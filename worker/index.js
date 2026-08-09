@@ -150,7 +150,7 @@ export default {
         const session = token ? await verifyJWT(token, env.JWT_SECRET) : null;
         if (!session || session.role !== 'admin') return json({ error: 'Forbidden' }, 403);
 
-        const tf = await db.prepare('SELECT COUNT(*) as c FROM businesses').first();
+        const tf = await db.prepare('SELECT COUNT(*) as c FROM users WHERE role="fundi"').first();
         const tt = await db.prepare('SELECT COUNT(*) as c FROM businesses WHERE subscription_status = "trial"').first();
         const ta = await db.prepare('SELECT COUNT(*) as c FROM businesses WHERE subscription_status = "active"').first();
         const ts = await db.prepare('SELECT COALESCE(SUM(sale_amount), 0) as t FROM sales').first();
@@ -179,11 +179,10 @@ export default {
             b.category, b.location, b.town, b.county,
             b.subscription_status as subscription,
             b.monthly_fee,
-            b.trial_end,
+            b.trial_ends_at as trial_end,
             (SELECT COUNT(*) FROM products WHERE business_id=b.id) as product_count,
             (SELECT COUNT(*) FROM orders WHERE business_id=b.id) as order_count,
             COALESCE((SELECT SUM(sale_amount) FROM sales WHERE business_id=b.id),0) as total_sales,
-            COALESCE((SELECT SUM(amount) FROM expenses WHERE business_id=b.id),0) as total_expenses,
             u.created_at as joined
           FROM users u
           LEFT JOIN businesses b ON u.id = b.user_id
@@ -600,6 +599,85 @@ export default {
         if (!session || session.role !== 'admin') return json({ error: 'Forbidden' }, 403);
         const requests = await db.prepare('SELECT * FROM account_requests ORDER BY created_at DESC').all();
         return json({ requests: requests.results || [] });
+      }
+
+      // ── FUNDI PAY (M-Pesa STK Push) ───────────────────────────
+      if (u.pathname === '/api/fundi/pay' && req.method === 'POST') {
+        const session = await verifyJWT((req.headers.get('Authorization')||'').replace('Bearer ',''), env.JWT_SECRET);
+        if (!session) return json({ error: 'Unauthorized' }, 401);
+        const biz = await safeBind(db.prepare('SELECT id FROM businesses WHERE user_id=?'), [session.user_id]).first();
+        if (!biz) return json({ error: 'No business' }, 404);
+        const { phone, plan, amount } = await req.json();
+        if (!phone || !plan || !amount) return json({ error: 'Missing fields' }, 400);
+
+        // Format phone for M-Pesa (254XXXXXXXXX)
+        let mpesaPhone = phone.replace(/\s+/g,'').replace(/^\+/,'').replace(/^0/,'254');
+        if (!mpesaPhone.startsWith('254')) mpesaPhone = '254' + mpesaPhone;
+
+        // M-Pesa STK Push
+        try {
+          const consumerKey    = env.MPESA_CONSUMER_KEY;
+          const consumerSecret = env.MPESA_CONSUMER_SECRET;
+          const shortcode      = env.MPESA_SHORTCODE || '174379';
+          const passkey        = env.MPESA_PASSKEY;
+          const callbackUrl    = env.MPESA_CALLBACK_URL;
+
+          // Get access token
+          const authRes = await fetch('https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials', {
+            headers: { Authorization: 'Basic ' + btoa(consumerKey + ':' + consumerSecret) }
+          });
+          const authData = await authRes.json();
+          const accessToken = authData.access_token;
+
+          // Generate timestamp & password
+          const ts  = new Date().toISOString().replace(/[-T:.Z]/g,'').slice(0,14);
+          const pwd = btoa(shortcode + passkey + ts);
+
+          // STK push
+          const stkRes = await fetch('https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              BusinessShortCode: shortcode,
+              Password: pwd,
+              Timestamp: ts,
+              TransactionType: 'CustomerPayBillOnline',
+              Amount: amount,
+              PartyA: mpesaPhone,
+              PartyB: shortcode,
+              PhoneNumber: mpesaPhone,
+              CallBackURL: callbackUrl || 'https://fundipro.andrewwekesa675.workers.dev/api/mpesa/callback',
+              AccountReference: 'FundiPro-' + plan,
+              TransactionDesc: `FundiPro ${plan} plan`,
+            }),
+          });
+          const stkData = await stkRes.json();
+
+          if (stkData.ResponseCode === '0') {
+            // Optimistically upgrade plan (will be confirmed via callback)
+            await safeBind(db.prepare(`UPDATE businesses SET plan=?, mpesa_phone=?, subscription_status='active', updated_at=datetime('now') WHERE id=?`),
+              [plan, mpesaPhone, biz.id]).run();
+            return json({ success: true, message: 'M-Pesa prompt sent', checkout_request_id: stkData.CheckoutRequestID });
+          } else {
+            return json({ error: stkData.errorMessage || stkData.ResponseDescription || 'M-Pesa failed' }, 400);
+          }
+        } catch (err) {
+          // If M-Pesa env not configured, do a simulated upgrade for testing
+          if (!env.MPESA_CONSUMER_KEY || env.MPESA_CONSUMER_KEY === 'your-mpesa-consumer-key') {
+            await safeBind(db.prepare(`UPDATE businesses SET plan=?, subscription_status='active', updated_at=datetime('now') WHERE id=?`),
+              [plan, biz.id]).run();
+            return json({ success: true, message: 'Plan upgraded (test mode — M-Pesa not configured)' });
+          }
+          return json({ error: 'Payment service unavailable: ' + err.message }, 500);
+        }
+      }
+
+      // M-Pesa callback
+      if (u.pathname === '/api/mpesa/callback' && req.method === 'POST') {
+        const body = await req.json().catch(()=>({}));
+        // Log and confirm — in production you'd verify and activate plan here
+        console.log('M-Pesa callback:', JSON.stringify(body));
+        return json({ success: true });
       }
 
       // PUBLIC STOREFRONT

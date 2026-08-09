@@ -209,6 +209,7 @@ export default function AdminDashboard() {
   const [selected,    setSelected]   = useState(null);
   const [search,      setSearch]     = useState('');
   const [menuOpen,    setMenuOpen]   = useState(false);
+  const [lastRefresh, setLastRefresh]= useState(null);
   const nav = useNavigate();
 
   const token = localStorage.getItem('token');
@@ -222,10 +223,17 @@ export default function AdminDashboard() {
     ]).then(([s,f]) => {
       setStats(s);
       setFundis(Array.isArray(f) ? f : f.fundis || []);
+      setLastRefresh(new Date());
     }).catch(console.error).finally(()=>setLoading(false));
   }
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    loadData();
+    // Auto-refresh every 30 seconds
+    const interval = setInterval(loadData, 30000);
+    return () => clearInterval(interval);
+  }, []);
+  
   function logout() { localStorage.clear(); nav('/login'); }
 
   if (loading) return (
@@ -296,9 +304,16 @@ export default function AdminDashboard() {
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Platform Overview</h1>
-          <p className="text-sm text-gray-400 mt-1">{today}</p>
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Platform Overview</h1>
+            <p className="text-sm text-gray-400 mt-1">{today}</p>
+            {lastRefresh && <p className="text-xs text-gray-300 mt-0.5">Updated {lastRefresh.toLocaleTimeString('en-KE', {hour:'2-digit',minute:'2-digit'})}</p>}
+          </div>
+          <button onClick={loadData}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 hover:border-[#0d7c6e] hover:text-[#0d7c6e] transition">
+            <RefreshCw size={15}/> Refresh
+          </button>
         </div>
 
         {/* KPIs row 1 */}

@@ -13,6 +13,7 @@ import Expenses from './Expenses';
 import Reports from './Reports';
 import FundiSettings from './Settings';
 import Services from './Services';
+import Billing from './Billing';
 
 const API = import.meta.env.VITE_API_URL || window.location.origin + '/api';
 // Free Cloudinary unsigned upload — no account needed for basic use
@@ -422,6 +423,7 @@ export default function FundiDashboard() {
     { id:'services',   icon:Tag,             label:'Services'   },
     { id:'clients',    icon:Users,           label:'Clients'    },
     { id:'financials', icon:BarChart2,       label:'Reports'    },
+    { id:'billing',    icon:CreditCard,      label:'Billing'    },
     { id:'settings',   icon:Settings,        label:'Settings'   },
   ];
   const storefrontNav = [
@@ -589,11 +591,34 @@ export default function FundiDashboard() {
   /* ── Workspace Panel ─────────────────────────────────────── */
   const WorkspaceView = () => (<>
     {activeTab === 'overview' && (
-      <div className="grid grid-cols-2 gap-3">
-        <KpiCard label="Total Sales" value={`KES ${(stats.total_sales||0).toLocaleString()}`} accent/>
-        <KpiCard label="Net Profit"  value={`KES ${(stats.profit||0).toLocaleString()}`}/>
-        <KpiCard label="Active Jobs" value={stats.active_jobs||0}/>
-        <KpiCard label="This Month"  value={`KES ${(stats.monthly_sales||0).toLocaleString()}`}/>
+      <div className="space-y-4">
+        {/* Free tier limit banner */}
+        {(data.business?.plan === 'free' || !data.business?.plan) && (() => {
+          const used = data.business?.plan_jobs_used || 0;
+          if (used >= 3) return (
+            <div key="limit" className="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 flex items-start gap-3">
+              <span className="text-2xl shrink-0">⚠️</span>
+              <div className="flex-1">
+                <p className="font-black text-amber-800">You've used all 3 free jobs this month</p>
+                <p className="text-sm text-amber-700 mt-0.5">Upgrade to Pro (KES 500/mo) for unlimited jobs + business statement.</p>
+              </div>
+              <button onClick={()=>setActiveTab('billing')} className="shrink-0 px-4 py-2 bg-amber-500 text-white font-black rounded-xl text-sm hover:bg-amber-600 transition">Upgrade</button>
+            </div>
+          );
+          if (used === 2) return (
+            <div key="warn" className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-3">
+              <span className="text-lg shrink-0">💡</span>
+              <p className="text-sm text-blue-700 flex-1">You have <b>1 free job left</b> this month. <button onClick={()=>setActiveTab('billing')} className="underline font-bold">Upgrade to Pro</button> for unlimited.</p>
+            </div>
+          );
+          return null;
+        })()}
+        <div className="grid grid-cols-2 gap-3">
+          <KpiCard label="Total Sales" value={`KES ${(stats.total_sales||0).toLocaleString()}`} accent/>
+          <KpiCard label="Net Profit"  value={`KES ${(stats.profit||0).toLocaleString()}`}/>
+          <KpiCard label="Active Jobs" value={stats.active_jobs||0}/>
+          <KpiCard label="This Month"  value={`KES ${(stats.monthly_sales||0).toLocaleString()}`}/>
+        </div>
       </div>
     )}
     {activeTab === 'calculator' && (
@@ -664,6 +689,7 @@ export default function FundiDashboard() {
     {activeTab === 'expenses'   && <Expenses />}
     {activeTab === 'services'   && <Services />}
     {activeTab === 'financials' && <Reports />}
+    {activeTab === 'billing'    && <Billing />}
     {activeTab === 'settings'   && <FundiSettings />}
     {activeTab === 'clients' && (
       <div className="space-y-4">
